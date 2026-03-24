@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KTTX KTPL 12 - Interactive Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Lexend:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --deep-blue: #0f172a;
+            --ocean-blue: #1e40af;
+            --accent-red: #ef4444;
+            --soft-blue: #38bdf8;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: 
+                radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 85% 85%, rgba(239, 68, 68, 0.05) 0%, transparent 50%),
+                #0f172a;
+            min-height: 100vh;
+            color: #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .heading-font { font-family: 'Lexend', sans-serif; }
+        
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border-radius: 2.5rem;
+        }
+
+        .option-btn {
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.03);
+            color: #cbd5e1;
+            position: relative;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            transform: scale(1.02) translateX(8px);
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--soft-blue);
+            color: white;
+        }
+
+        .progress-glow {
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.5);
+            background: linear-gradient(90deg, #1e40af, #38bdf8, #ef4444);
+            background-size: 200% 100%;
+            animation: gradientMove 3s linear infinite;
+        }
+
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+
+        .timer-badge {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--soft-blue);
+        }
+
+        .badge-header {
+            background: linear-gradient(to right, #1e40af, #ef4444);
+            padding: 4px 16px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            display: inline-block;
+            margin-bottom: 1rem;
+        }
+
+        .cluster-box {
+            background: rgba(30, 64, 175, 0.15);
+            border-left: 4px solid var(--soft-blue);
+            padding: 1rem 1.5rem;
+            margin-bottom: 1.5rem;
+            border-radius: 0.75rem;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #e2e8f0;
+        }
+
+        .true-false-grid {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .animate-pop { animation: popIn 0.4s ease-out forwards; }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.98) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+    </style>
+</head>
+<body class="p-4">
+
+    <div id="game-card" class="glass-card w-full max-w-2xl p-6 md:p-10 relative overflow-hidden">
+        
+        <div class="text-center">
+            <!-- Cập nhật tiêu đề hiển thị từ lớp 11 thành lớp 12 -->
+            <div class="badge-header text-white uppercase">KTTX KTPL 12 - KIỂM TRA ĐỊNH KỲ</div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="text-center py-6">
+            <h1 class="heading-font text-4xl font-black mb-2 tracking-tight">
+                <span class="text-white">THÔNG TIN</span><br>
+                <span class="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-rose-400 uppercase">Học sinh</span>
+            </h1>
+            <div class="max-w-md mx-auto space-y-4 my-8">
+                <input type="text" id="user-name" placeholder="Họ và tên học sinh..." class="w-full py-4 px-6 bg-slate-800/50 rounded-2xl border border-slate-700 outline-none text-white font-bold">
+                <input type="text" id="user-class" placeholder="Lớp (Ví dụ: 12A1)..." class="w-full py-4 px-6 bg-slate-800/50 rounded-2xl border border-slate-700 outline-none text-white font-bold">
+            </div>
+            <button onclick="validateAndStart()" class="px-16 py-6 bg-blue-600 hover:bg-blue-500 text-white font-black rounded-2xl transition-all shadow-xl heading-font text-xl">
+                BẮT ĐẦU LÀM BÀI
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <div class="bg-slate-800/80 px-5 py-2 rounded-xl border border-slate-700">
+                    <h3 class="heading-font text-xl font-black text-blue-400"><span id="q-count">1</span><span class="text-slate-600">/11</span></h3>
+                </div>
+                <div class="timer-badge px-6 py-2 rounded-xl text-center min-w-[120px]">
+                    <p id="total-timer" class="font-black text-white text-xl heading-font tracking-wider">15:00</p>
+                </div>
+            </div>
+
+            <div class="w-full bg-slate-900 h-2 rounded-full mb-8">
+                <div id="progress-bar" class="h-full w-0 rounded-full transition-all duration-700 progress-glow"></div>
+            </div>
+
+            <div id="question-container" class="animate-pop">
+                <div id="cluster-box" class="hidden cluster-box">
+                    <p class="text-blue-400 font-extrabold text-xs uppercase tracking-tighter mb-1">Dữ kiện chung:</p>
+                    <p id="cluster-content" class="italic text-sm"></p>
+                </div>
+
+                <div class="bg-slate-800/50 rounded-[1.5rem] p-6 mb-6 border border-slate-700/50">
+                    <h2 id="question-text" class="text-lg md:text-xl font-bold text-white leading-relaxed"></h2>
+                </div>
+                <div id="options-grid" class="space-y-3"></div>
+            </div>
+
+            <button id="next-btn" onclick="processNext()" class="hidden mt-8 w-full py-4 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl transition-all">
+                CÂU TIẾO THEO
+            </button>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden text-center animate-pop">
+            <div class="text-7xl mb-6">🏆</div>
+            <h2 class="heading-font text-4xl font-black text-white mb-2">HOÀN THÀNH</h2>
+            <div class="my-8 py-8 px-12 bg-slate-800/40 rounded-[2rem] border border-white/5 inline-block">
+                <div class="text-7xl font-black text-blue-400 heading-font" id="final-score">0.0</div>
+                <div class="text-slate-500 text-xs font-bold uppercase mt-2">Tổng điểm hệ 10</div>
+            </div>
+            <div id="submission-status" class="text-slate-400 text-sm animate-pulse">Đang lưu kết quả...</div>
+        </div>
+    </div>
+
+    <!-- Hidden Bridge to Google Forms -->
+    <form id="google-form-bridge" target="hidden_iframe" action="https://docs.google.com/forms/d/e/1FAIpQLSfJvQPvYpNc-etn4yuewEA1oxrbrrbl42tMa8BAjjTfPehoVw/formResponse" method="POST" class="hidden">
+        <input type="hidden" name="entry.926838113" id="field-name">
+        <input type="hidden" name="entry.2132635346" id="field-class">
+        <input type="hidden" name="entry.1044470924" id="field-score">
+    </form>
+    <iframe name="hidden_iframe" id="hidden_iframe" class="hidden"></iframe>
+
+    <script>
+        const CLUSTERS = {
+            9: "Khi phát hiện bố mình là ông K bị hôn mê, anh S cùng mẹ là bà G và hàng xóm là ông Q nhanh chóng đưa ông K vào bệnh viện gần đó. Tại bệnh viện, sau khi sơ cứu cho ông K, anh H là bác sĩ phụ trách đã tư vấn gia đình anh S đưa ông K đi điều trị ở bệnh viện tuyến trên với lí do tình trạng bệnh của ông K vượt quá khả năng điều trị của bệnh viện. Cho rằng anh H và bệnh viện này làm việc tắc trách nên anh S đã hành hung anh H. Bà G sau khi chửi mắng anh H đã gọi điện cho người thân trong gia đình bà để đến và gây sức ép với bệnh viện.",
+            10: "Sau 3 tháng làm việc, ông B liên tục đưa ra nhiều lí do khác nhau để trì hoãn việc kí hợp đồng lao động và đóng bảo hiểm y tế, bảo hiểm xã hội cho anh L theo quy định pháp luật. Đồng thời, ông B cũng không trang bị bảo hộ lao động để đảm bảo an toàn sức khoẻ cho các công nhân làm việc trong xưởng sản xuất, sự việc khiến anh L gặp tai nạn lao động dẫn đến bị khuyết tật.",
+            11: "Trên địa bàn xã R huyện C xảy ra sạt lở đất, lũ quét gây ảnh hưởng nghiêm trọng đến sức khoẻ và tài sản của người dân nên chính quyền huyện C đã quyết định trích một phần ngân sách để hỗ trợ cho người dân khắc phục khó khăn, ổn định lại cuộc sống, số tiền hỗ trợ sẽ được phân bổ theo mức độ thiệt hại của từng gia đình. Khi kê khai thiệt hại về tài sản, gia đình bà P đã cố tình kê khai mức thiệt hại lớn hơn so với thực tế để trục lợi. Việc làm của gia đình bà P bị ông V (cán bộ xã R) phát hiện nhưng do có mối quan hệ họ hàng với bà P nên ông V im lặng bỏ qua."
+        };
+
+        const questions = [
+            { q: "Câu 1: Theo quy định của pháp luật, trong việc bảo đảm an sinh xã hội, mọi công dân đều được tạo điều kiện để", a: ["miễn phí dịch vụ.", "hưởng mọi phụ cấp.", "trợ cấp ưu đãi.", "tìm kiếm việc làm."], c: 3 },
+            { q: "Câu 2: Trong công tác bảo vệ và chăm sóc sức khỏe, công dân có quyền được", a: ["xúc phạm cán bộ y tế.", "miễn phí mọi dịch vụ.", "làm những gì mình thích.", "đối xử bình đẳng."], c: 3 },
+            { q: "Câu 3: Theo quy định của pháp luật, trong việc bảo đảm an sinh xã hội, mọi công dân đều được tạo điều kiện để", a: ["hỗ trợ một dịch vụ xã hội.", "hưởng mọi dịch vụ xã hội.", "đáp ứng các dịch vụ xã hội.", "tiếp cận các dịch vụ xã hội."], c: 3 },
+            { q: "Câu 4: Nội dung nào dưới đây là nghĩa vụ của công dân trong bảo vệ, chăm sóc sức khỏe?", a: ["Chi trả chi phí khám bệnh.", "Tư vấn khám, chữa bệnh.", "Tự chủ chăm sóc sức khoẻ.", "Không bị tra tấn, cực hình."], c: 0 },
+            { q: "Câu 5: Khi thực hiện quyền và nghĩa vụ của công dân về bảo vệ và chăm sóc sức khỏe, mọi người có nghĩa vụ", a: ["hành hạ cán bộ làm công tác khám bệnh.", "từ chối mọi can thiệp y khoa", "từ chối nộp lệ phí nếu không khỏi bệnh.", "tôn trọng cán bộ hành nghề."], c: 3 },
+            { q: "Câu 6: Phát biểu nào dưới đây là sai về quyền và nghĩa vụ của công dân trong đảm bảo an sinh xã hội?", a: ["Mọi công dân đều được tạo điều kiện để tăng thu nhập.", "Mọi công dân đều được hưởng trợ cấp xã hội của nhà nước.", "Nhà nước có trách nhiệm giúp công dân tiếp cận dịch vụ xã hội.", "Tham gia bảo hiểm xã hội giúp công dân chuyển giao rủi ro."], c: 1 },
+            { q: "Câu 7: Hành vi nào dưới đây thể hiện quyền của công dân trong bảo vệ, chăm sóc sức khỏe", a: ["Chị P đã bán chiếc xe máy thuộc sở hữu của mình cho một người khác.", "Bạn B là sinh viên được tham gia đóng bảo hiểm xã hội.", "Anh V là cán bộ y tế đã hướng dẫn đầy đủ các thủ tục nhập viện cho bệnh nhân.", "Bà C đã có những góp ý nhằm nâng cao chất lượng dịch vụ cho bệnh viện."], c: 3 },
+            { q: "Câu 8: Một trong những quyền của công dân trong bảo vệ và chăm sóc sức khỏe là được", a: ["từ chối công tác phòng chống dịch truyền nhiễm.", "hướng dẫn chăm sóc sức khỏe bản thân.", "xuyên tạc bệnh lý người khác nếu mâu thuẫn.", "công khai mọi thông tin cá nhân người bệnh."], c: 1 },
+            { 
+                q: "Câu 9: Dựa vào thông tin trên, hãy trả lời các câu hỏi sau:", 
+                type: "multi",
+                items: [
+                    { label: "9.1: Những ai trong tình huống trên là thân nhân của người bệnh?", a: ["Anh S, ông Q.", "Bà G, anh H.", "Anh S, bà G.", "Anh S, bà G, ông Q."], c: 2 },
+                    { label: "9.2: Những ai trong tình huống trên đã vi phạm pháp luật?", a: ["Anh S, bà G.", "Anh S, bà G, ông Q.", "Anh S, anh H, ông Q.", "Anh S, bà G, anh H."], c: 0 },
+                    { label: "9.3: Trong tình huống trên, bác sĩ H có quyền nào sau đây?", a: ["Từ chối khám bệnh cho ông K vì đã hôn mê.", "Khám bệnh cho ông K khi chưa có giấy phép.", "Chữa bệnh cho ông K trong thời gian, địa điểm đăng kí.", "Kê đơn bất kì loại thuốc nào."], c: 2 },
+                    { label: "9.4: Trong tình huống trên, anh S không có quyền nào?", a: ["Được thông tin về sức khoẻ ông K.", "Giữ bí mật hồ sơ bệnh án ông K.", "Từ chối tham gia nghiên cứu y sinh.", "Được quyết định việc chẩn đoán, phương pháp chữa bệnh."], c: 3 }
+                ]
+            },
+            { 
+                q: "Câu 10: Dựa vào thông tin trên, hãy chọn Đúng/Sai cho các nhận định sau:", 
+                type: "tf",
+                items: [
+                    { text: "Anh L được hưởng trợ cấp tai nạn lao động theo quy định bảo hiểm xã hội.", correct: false },
+                    { text: "Ông B vi phạm nghĩa vụ tuân thủ pháp luật về bảo hiểm xã hội, y tế, thất nghiệp.", correct: true },
+                    { text: "Ông B không trang bị bảo hộ lao động khiến người lao động gặp rủi ro.", correct: true },
+                    { text: "Ông B phải bồi thường cho anh L và chịu trách nhiệm pháp lí.", correct: true }
+                ]
+            },
+            { 
+                q: "Câu 11: Dựa vào thông tin trên, hãy chọn Đúng/Sai cho các nhận định sau:", 
+                type: "tf",
+                items: [
+                    { text: "Chính quyền huyện C trích ngân sách hỗ trợ là thể hiện nội dung bình đẳng an sinh xã hội.", correct: true },
+                    { text: "Gia đình bà P kê khai sai thực tế là thực hiện quyền an sinh xã hội.", correct: false },
+                    { text: "Gia đình bà P và ông V đã vi phạm quyền và nghĩa vụ an sinh xã hội.", correct: true },
+                    { text: "Ông V và gia đình bà P có thể phải chịu trách nhiệm pháp lí.", correct: true }
+                ]
+            }
+        ];
+
+        let currentIdx = 0, totalScore = 0;
+        let userName = "", userClass = "";
+        let timerSeconds = 900; // 15 phút
+        let currentSubAnswers = [];
+
+        function validateAndStart() {
+            userName = document.getElementById('user-name').value.trim();
+            userClass = document.getElementById('user-class').value.trim();
+            if (!userName || !userClass) return alert("Vui lòng nhập tên và lớp!");
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            startTimer();
+            renderQuestion();
+        }
+
+        function startTimer() {
+            const timerInterval = setInterval(() => {
+                if (timerSeconds <= 0) {
+                    clearInterval(timerInterval);
+                    finish();
+                    return;
+                }
+                timerSeconds--;
+                let m = Math.floor(timerSeconds/60), s = timerSeconds % 60;
+                document.getElementById('total-timer').innerText = `${m}:${s < 10 ? '0'+s : s}`;
+            }, 1000);
+        }
+
+        function renderQuestion() {
+            const data = questions[currentIdx];
+            document.getElementById('q-count').innerText = currentIdx + 1;
+            document.getElementById('question-text').innerText = data.q;
+            document.getElementById('progress-bar').style.width = `${((currentIdx + 1) / questions.length) * 100}%`;
+            
+            const clusterBox = document.getElementById('cluster-box');
+            if (CLUSTERS[currentIdx + 1]) {
+                clusterBox.classList.remove('hidden');
+                document.getElementById('cluster-content').innerText = CLUSTERS[currentIdx + 1];
+            } else { clusterBox.classList.add('hidden'); }
+
+            const grid = document.getElementById('options-grid');
+            grid.innerHTML = '';
+            document.getElementById('next-btn').classList.add('hidden');
+
+            if (data.type === "tf") {
+                renderTrueFalse(data, grid);
+            } else if (data.type === "multi") {
+                renderMultiChoice(data, grid);
+            } else {
+                renderStandardChoice(data, grid);
+            }
+        }
+
+        function renderStandardChoice(data, grid) {
+            data.a.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full p-4 rounded-xl text-left font-bold flex items-center";
+                btn.innerHTML = `<span class="w-8 h-8 flex-shrink-0 flex items-center justify-center bg-slate-700 text-blue-400 rounded-lg mr-3 text-xs font-black">${String.fromCharCode(65+i)}</span>${opt}`;
+                btn.onclick = () => {
+                    if (i === data.c) totalScore += 0.5;
+                    advance();
+                };
+                grid.appendChild(btn);
+            });
+        }
+
+        function renderMultiChoice(data, grid) {
+            currentSubAnswers = new Array(data.items.length).fill(null);
+            data.items.forEach((item, subIdx) => {
+                const wrap = document.createElement('div');
+                wrap.className = "mb-4 p-4 bg-slate-800/30 rounded-xl border border-slate-700/50";
+                wrap.innerHTML = `<p class="mb-3 text-sm font-bold text-blue-300">${item.label}</p>`;
+                const btnContainer = document.createElement('div');
+                btnContainer.className = "grid grid-cols-1 gap-2";
+                item.a.forEach((opt, i) => {
+                    const b = document.createElement('button');
+                    b.className = "text-xs p-3 rounded-lg text-left bg-slate-800 hover:bg-slate-700 border border-slate-700";
+                    b.innerText = `${String.fromCharCode(65+i)}. ${opt}`;
+                    b.onclick = () => {
+                        Array.from(btnContainer.children).forEach(c => c.classList.remove('bg-blue-600', 'border-blue-400'));
+                        b.classList.add('bg-blue-600', 'border-blue-400');
+                        currentSubAnswers[subIdx] = (i === item.c);
+                        if (!currentSubAnswers.includes(null)) document.getElementById('next-btn').classList.remove('hidden');
+                    };
+                    btnContainer.appendChild(b);
+                });
+                wrap.appendChild(btnContainer);
+                grid.appendChild(wrap);
+            });
+        }
+
+        function renderTrueFalse(data, grid) {
+            currentSubAnswers = new Array(data.items.length).fill(null);
+            data.items.forEach((item, i) => {
+                const row = document.createElement('div');
+                row.className = "true-false-grid p-3 bg-slate-800/40 rounded-lg border border-slate-700";
+                row.innerHTML = `<span class="text-sm">${item.text}</span>`;
+                
+                const bTrue = document.createElement('button');
+                bTrue.className = "px-4 py-2 rounded bg-slate-700 text-xs font-bold transition-colors"; bTrue.innerText = "ĐÚNG";
+                
+                const bFalse = document.createElement('button');
+                bFalse.className = "px-4 py-2 rounded bg-slate-700 text-xs font-bold transition-colors"; bFalse.innerText = "SAI";
+
+                bTrue.onclick = () => {
+                    bTrue.className = "px-4 py-2 rounded bg-blue-600 text-xs font-bold";
+                    bFalse.className = "px-4 py-2 rounded bg-slate-700 text-xs font-bold";
+                    currentSubAnswers[i] = (item.correct === true);
+                    if (!currentSubAnswers.includes(null)) document.getElementById('next-btn').classList.remove('hidden');
+                };
+                bFalse.onclick = () => {
+                    bFalse.className = "px-4 py-2 rounded bg-rose-600 text-xs font-bold";
+                    bTrue.className = "px-4 py-2 rounded bg-slate-700 text-xs font-bold";
+                    currentSubAnswers[i] = (item.correct === false);
+                    if (!currentSubAnswers.includes(null)) document.getElementById('next-btn').classList.remove('hidden');
+                };
+
+                row.appendChild(bTrue); row.appendChild(bFalse);
+                grid.appendChild(row);
+            });
+        }
+
+        function processNext() {
+            const correctInCluster = currentSubAnswers.filter(v => v === true).length;
+            totalScore += (correctInCluster * 0.5);
+            advance();
+        }
+
+        function advance() {
+            currentIdx++;
+            if (currentIdx < questions.length) renderQuestion();
+            else finish();
+        }
+
+        function finish() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            const final = Math.round(totalScore * 10) / 10;
+            document.getElementById('final-score').innerText = final.toFixed(1);
+
+            document.getElementById('field-name').value = userName;
+            document.getElementById('field-class').value = userClass;
+            document.getElementById('field-score').value = final.toFixed(1);
+            document.getElementById('google-form-bridge').submit();
+
+            setTimeout(() => {
+                document.getElementById('submission-status').innerText = "Kết quả đã được ghi nhận!";
+                document.getElementById('submission-status').classList.remove('animate-pulse');
+                document.getElementById('submission-status').classList.add('text-emerald-400');
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
